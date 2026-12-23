@@ -1,0 +1,3 @@
+-r requirements.txt
+torch>=2.7
+structured-data-models>=0.4

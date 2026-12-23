@@ -1,0 +1,4 @@
+model,estimators,WAPE,MAE,coverage_80
+Kumo-Tabular-small,8,0.411175,1136.841259,0.895000
+Kumo-Tabular-medium,8,0.409253,1131.525314,0.895000
+Kumo-Tabular-large,8,0.417978,1155.648035,0.893333

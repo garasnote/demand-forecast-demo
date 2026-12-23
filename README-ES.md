@@ -57,6 +57,18 @@ Timestral-5M con las covariables de mes empata con el Gradient Boosting entrenad
 
 **Kumo-TS (NVIDIA, Apache-2.0):** no se evaluó. Es un modelo basado en MOMENT (~340M parámetros) que espera ventanas de 256–2048 pasos y recomienda 8–16 GB de RAM y 50 GB de disco; estas series mensuales tienen 18–23 puntos. Queda para un piloto donde el cliente tenga historia diaria u horaria.
 
+## Contraste — Kumo-Tabular (modelo de base tabular, zero-shot)
+
+[Kumo-Tabular](https://huggingface.co/nvidia/Kumo-Tabular) es el modelo de base tabular de NVIDIA (small, medium, large). No se entrena con los datos: las filas de entrenamiento etiquetadas se pasan como ejemplos en contexto al predecir, y la salida son 999 cuantiles por fila. Mismas variables, mismo corte cronológico y mismas 600 filas de prueba que `train.py` (a diferencia de Timestral, que usó ventana expansiva de series de tiempo). `num_estimators=8`; ver `kumo_tabular_eval.py` y `kumo_tabular_results.md`.
+
+| modelo | WAPE | MAE (GBP) | cobertura intervalo 80 % |
+|---|---|---|---|
+| Kumo-Tabular-medium | 0,409 | 1.132 | 0,90 |
+| Kumo-Tabular-small | 0,411 | 1.137 | 0,90 |
+| Kumo-Tabular-large | 0,418 | 1.156 | 0,89 |
+
+Kumo-Tabular supera al Gradient Boosting entrenado en este conjunto tabular pequeño (0,409 vs 0,433) sin entrenar, y los tres tamaños están cerca. Su intervalo del 80 % es conservador (cubre alrededor del 90 % de los casos reales). La inferencia corre en CPU y tarda unos minutos para los tres tamaños; los pesos usan licencia OpenMDW 1.1 y el código de `structured-data-models` es Apache-2.0.
+
 ## Dónde falla
 
 Los totales mensuales muestran que el modelo sigue bien los meses normales (julio, agosto, octubre) y subestima noviembre, el pico de Navidad (324.833 GBP pronosticados vs 420.481 GBP reales). Solo hay un año de historia con un diciembre completo, así que los modelos no pueden aprender ese pico estacional. En un piloto real se usaría la historia del propio cliente (idealmente 24 meses o más) y se diría de entrada si alcanza o no.
@@ -80,14 +92,25 @@ python timestral_eval.py
 
 Genera `timestral_results.md` y `timestral_results.csv`.
 
+Comparación opcional con Kumo-Tabular (basta con CPU; los pesos se descargan de Hugging Face):
+
+```bash
+pip install -r requirements-kumo.txt
+python kumo_tabular_eval.py
+```
+
+Genera `kumo_tabular_results.md` y `kumo_tabular_results.csv`; tarda unos minutos.
+
 ## Estructura del repositorio
 
 ```
 train.py                 limpia datos, arma variables, entrena y evalúa los modelos tabulares
 timestral_eval.py        evaluación zero-shot de la familia Timestral
+kumo_tabular_eval.py     evaluación zero-shot de Kumo-Tabular (small, medium, large)
 test_demo.py             autochequeo de limpieza, variables y métrica
 results.md               resultados tabulares (generado por train.py)
 timestral_results.md     resultados del modelo de base (generado por timestral_eval.py)
+kumo_tabular_results.md  resultados del modelo de base tabular (generado por kumo_tabular_eval.py)
 forecast.png             real vs pronóstico, totales mensuales (generado por train.py)
 test_predictions.csv     pronósticos por producto-mes (generado por train.py)
 ```
@@ -97,6 +120,7 @@ test_predictions.csv     pronósticos por producto-mes (generado por train.py)
 - Código de este repositorio: MIT (ver `LICENSE`).
 - Datos: Online Retail II de Daqing Chen (2012), UCI Machine Learning Repository, Creative Commons Attribution 4.0 International (confirmada en la ficha de UCI el 23 de diciembre de 2026). El repositorio no redistribuye los datos; `train.py` los descarga.
 - Código de `timestral`: Apache-2.0. Pesos: licencia MIT modificada, gratuita para empresas con ingresos mensuales consolidados globales menores a USD 20 millones.
+- Código de `structured-data-models`: Apache-2.0. Pesos de Kumo-Tabular: OpenMDW 1.1.
 
 ## Qué no afirma este demo
 
